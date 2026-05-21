@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FoodVault — Monthly Meal Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,700;1,300&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black:       #0a0a0a;
+    --black-2:     #111111;
+    --black-3:     #1a1a1a;
+    --black-4:     #222222;
+    --black-5:     #2d2d2d;
+    --red-deep:    #8b0000;
+    --red:         #c0392b;
+    --red-bright:  #e74c3c;
+    --red-glow:    #ff4444;
+    --red-muted:   #5c1a1a;
+    --white:       #f0f0f0;
+    --white-muted: #888888;
+    --white-dim:   #444444;
+    --font-display: 'Bebas Neue', sans-serif;
+    --font-body:    'DM Sans', sans-serif;
+    --font-mono:    'JetBrains Mono', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+  }
+
+  /* ---- HEADER ---- */
+  header {
+    background: var(--black-2);
+    border-bottom: 1px solid var(--red-deep);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 24px rgba(139,0,0,0.3);
+  }
+
+  .logo {
+    font-family: var(--font-display);
+    font-size: 2rem;
+    letter-spacing: 0.1em;
+    color: var(--white);
+  }
+  .logo span { color: var(--red-bright); }
+
+  .header-month {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--white-muted);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  /* ---- LAYOUT ---- */
+  .app {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 2rem;
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 2rem;
+    align-items: start;
+  }
+
+  /* ---- PANELS ---- */
+  .panel {
+    background: var(--black-2);
+    border: 1px solid var(--black-4);
+    border-radius: 4px;
+    overflow: hidden;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  .panel-header {
+    background: var(--black-3);
+    border-bottom: 2px solid var(--red-deep);
+    padding: 1rem 1.4rem;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+
+  .panel-header h2 {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    letter-spacing: 0.08em;
+    color: var(--white);
+  }
+
+  .panel-icon {
+    font-size: 1.1rem;
+  }
+
+  .panel-body { padding: 1.4rem; }
+
+  /* ---- FORM ---- */
+  .form-group { margin-bottom: 1rem; }
+  .form-group label {
+    display: block;
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--white-muted);
+    margin-bottom: 0.4rem;
+  }
+
+  input, select, textarea {
+    width: 100%;
+    background: var(--black-3);
+    border: 1px solid var(--black-5);
+    border-radius: 3px;
+    padding: 0.65rem 0.9rem;
+    color: var(--white);
+    font-family: var(--font-body);
+    font-size: 0.92rem;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--red);
+    box-shadow: 0 0 0 2px rgba(192,57,43,0.15);
+  }
+
+  select option { background: var(--black-3); }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.8rem;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.7rem 1.4rem;
+    border: none;
+    border-radius: 3px;
+    font-family: var(--font-body);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.03em;
+  }
+
+  .btn-primary {
+    background: var(--red);
+    color: #fff;
+    width: 100%;
+    margin-top: 0.4rem;
+    box-shadow: 0 2px 12px rgba(192,57,43,0.35);
+  }
+  .btn-primary:hover {
+    background: var(--red-bright);
+    box-shadow: 0 4px 20px rgba(231,76,60,0.45);
+    transform: translateY(-1px);
+  }
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-ghost {
+    background: transparent;
+    color: var(--white-muted);
+    border: 1px solid var(--black-5);
+    font-size: 0.78rem;
+    padding: 0.4rem 0.8rem;
+  }
+  .btn-ghost:hover { border-color: var(--red-muted); color: var(--red-bright); }
+
+  .btn-danger {
+    background: transparent;
+    color: var(--red);
+    border: 1px solid var(--red-deep);
+    font-size: 0.75rem;
+    padding: 0.3rem 0.6rem;
+  }
+  .btn-danger:hover { background: var(--red-muted); color: #fff; }
+
+  /* ---- SUMMARY CARDS ---- */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.8rem;
+    margin-bottom: 1.6rem;
+  }
+
+  .stat-card {
+    background: var(--black-3);
+    border: 1px solid var(--black-4);
+    border-radius: 4px;
+    padding: 1rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--red), transparent);
+  }
+
+  .stat-card .stat-label {
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--white-muted);
+    display: block;
+    margin-bottom: 0.4rem;
+  }
+
+  .stat-card .stat-value {
+    font-family: var(--font-mono);
+    font-size: 1.35rem;
+    font-weight: 600;
+    color: var(--red-bright);
+  }
+
+  .stat-card .stat-sub {
+    font-size: 0.7rem;
+    color: var(--white-dim);
+    margin-top: 0.2rem;
+  }
+
+  /* ---- TABS ---- */
+  .tabs {
+    display: flex;
+    border-bottom: 1px solid var(--black-4);
+    margin-bottom: 1.4rem;
+    gap: 0;
+  }
+
+  .tab {
+    padding: 0.6rem 1.2rem;
+    font-size: 0.82rem;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    cursor: pointer;
+    color: var(--white-muted);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: all 0.2s;
+    user-select: none;
+  }
+
+  .tab.active {
+    color: var(--red-bright);
+    border-bottom-color: var(--red-bright);
+  }
+  .tab:hover:not(.active) { color: var(--white); }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ---- MEAL TABLE ---- */
+  .meal-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+
+  .meal-table th {
+    text-align: left;
+    padding: 0.5rem 0.8rem;
+    font-size: 0.67rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--white-muted);
+    border-bottom: 1px solid var(--black-5);
+  }
+
+  .meal-table td {
+    padding: 0.6rem 0.8rem;
+    border-bottom: 1px solid var(--black-4);
+    vertical-align: middle;
+  }
+
+  .meal-table tr:hover td { background: rgba(255,255,255,0.02); }
+  .meal-table tr:last-child td { border-bottom: none; }
+
+  .meal-name { font-weight: 500; color: var(--white); }
+  .meal-cat {
+    font-size: 0.7rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 2px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+  }
+
+  .cat-breakfast { background: rgba(192,57,43,0.2); color: #e8a090; }
+  .cat-lunch     { background: rgba(139,0,0,0.25); color: #f0a080; }
+  .cat-dinner    { background: rgba(90,0,0,0.3); color: #d07060; }
+  .cat-snack     { background: rgba(60,60,60,0.4); color: #aaaaaa; }
+
+  .meal-price {
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    color: var(--red-bright);
+    text-align: right;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--white-muted);
+  }
+  .empty-state .empty-icon { font-size: 2.5rem; margin-bottom: 0.8rem; }
+  .empty-state p { font-size: 0.85rem; }
+
+  /* ---- HISTORY ---- */
+  .history-month {
+    margin-bottom: 1.8rem;
+  }
+
+  .history-month-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--red-deep);
+    margin-bottom: 1rem;
+    cursor: pointer;
+  }
+
+  .history-month-title {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    letter-spacing: 0.08em;
+    color: var(--white);
+  }
+
+  .history-month-total {
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    color: var(--red-bright);
+  }
+
+  .history-items { }
+
+  .history-row {
+    display: grid;
+    grid-template-columns: 100px 1fr auto auto auto;
+    gap: 0.6rem;
+    align-items: center;
+    padding: 0.55rem 0.6rem;
+    border-radius: 3px;
+    font-size: 0.82rem;
+  }
+  .history-row:hover { background: var(--black-3); }
+
+  .history-date {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--white-muted);
+  }
+
+  /* ---- MONTH NAV ---- */
+  .month-nav {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.4rem;
+  }
+
+  .month-nav .current-month {
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    letter-spacing: 0.06em;
+    color: var(--white);
+    flex: 1;
+  }
+
+  .month-nav .current-month span { color: var(--red-bright); }
+
+  /* ---- PROGRESS BAR ---- */
+  .budget-section {
+    margin-bottom: 1.4rem;
+    padding: 1rem;
+    background: var(--black-3);
+    border-radius: 4px;
+    border: 1px solid var(--black-4);
+  }
+
+  .budget-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    color: var(--white-muted);
+    margin-bottom: 0.5rem;
+  }
+  .budget-label strong { color: var(--white); }
+
+  .progress-bar {
+    height: 6px;
+    background: var(--black-5);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.5s cubic-bezier(.4,0,.2,1);
+    background: linear-gradient(90deg, var(--red-deep), var(--red-bright));
+  }
+
+  .progress-fill.over { background: linear-gradient(90deg, var(--red), #ff0000); }
+
+  /* ---- BADGE ---- */
+  .badge-count {
+    background: var(--red);
+    color: #fff;
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 0.15rem 0.45rem;
+    border-radius: 10px;
+    margin-left: 0.4rem;
+    font-family: var(--font-mono);
+  }
+
+  /* ---- SCROLL ---- */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--black-2); }
+  ::-webkit-scrollbar-thumb { background: var(--red-deep); border-radius: 3px; }
+
+  /* ---- TOAST ---- */
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    right: 2rem;
+    background: var(--black-3);
+    border: 1px solid var(--red-deep);
+    border-left: 3px solid var(--red-bright);
+    padding: 0.8rem 1.2rem;
+    border-radius: 4px;
+    font-size: 0.85rem;
+    color: var(--white);
+    z-index: 10000;
+    transform: translateX(120%);
+    transition: transform 0.3s cubic-bezier(.4,0,.2,1);
+    max-width: 280px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+  }
+  .toast.show { transform: translateX(0); }
+
+  /* ---- ANIMATIONS ---- */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .panel:nth-child(2) { animation-delay: 0.1s; }
+
+  /* ---- DIVIDER ---- */
+  .section-divider {
+    height: 1px;
+    background: linear-gradient(90deg, var(--red-deep), transparent);
+    margin: 1.2rem 0;
+  }
+
+  /* ---- BUDGET INPUT ---- */
+  .budget-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 1rem;
+  }
+  .budget-row input { flex: 1; }
+  .budget-row .btn { width: auto; margin: 0; padding: 0.65rem 1rem; }
+
+  /* ---- RESPONSIVE ---- */
+  @media (max-width: 900px) {
+    .app { grid-template-columns: 1fr; }
+    .summary-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  @media (max-width: 600px) {
+    .app { padding: 1rem; gap: 1rem; }
+    .summary-grid { grid-template-columns: 1fr 1fr; }
+    .history-row { grid-template-columns: 80px 1fr auto; }
+    .history-row .meal-cat, .history-row .btn-danger { display: none; }
+  }
+
+  /* ---- FILTER BAR ---- */
+  .filter-bar {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+
+  .filter-chip {
+    padding: 0.3rem 0.8rem;
+    border-radius: 20px;
+    font-size: 0.73rem;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--black-5);
+    color: var(--white-muted);
+    background: transparent;
+    transition: all 0.15s;
+    letter-spacing: 0.04em;
+  }
+  .filter-chip.active, .filter-chip:hover {
+    border-color: var(--red);
+    color: var(--red-bright);
+    background: rgba(192,57,43,0.12);
+  }
+
+  .total-footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.8rem 0.8rem 0;
+    border-top: 1px solid var(--black-4);
+    margin-top: 0.5rem;
+  }
+  .total-footer .total-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--white-muted);
+  }
+  .total-footer .total-amount {
+    font-family: var(--font-mono);
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: var(--red-bright);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Food<span>Vault</span></div>
+  <div class="header-month" id="headerDate">Loading...</div>
+</header>
+
+<div class="app">
+
+  <!-- LEFT: ADD FORM -->
+  <div>
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-icon">🍽️</span>
+        <h2>Add Meal</h2>
+      </div>
+      <div class="panel-body">
+
+        <div class="form-group">
+          <label>Meal Name</label>
+          <input type="text" id="mealName" placeholder="e.g. Chicken Biryani" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Category</label>
+            <select id="mealCat">
+              <option value="breakfast">🌅 Breakfast</option>
+              <option value="lunch">☀️ Lunch</option>
+              <option value="dinner">🌙 Dinner</option>
+              <option value="snack">🍿 Snack</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Date</label>
+            <input type="date" id="mealDate" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Price (₹)</label>
+            <input type="number" id="mealPrice" placeholder="0.00" min="0" step="0.01" />
+          </div>
+          <div class="form-group">
+            <label>Quantity</label>
+            <input type="number" id="mealQty" placeholder="1" min="1" value="1" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Notes (optional)</label>
+          <input type="text" id="mealNote" placeholder="Restaurant, homemade, delivery..." />
+        </div>
+
+        <button class="btn btn-primary" onclick="addMeal()">
+          ＋ &nbsp;Add to Plan
+        </button>
+      </div>
+    </div>
+
+    <!-- Budget Panel -->
+    <div class="panel" style="margin-top:1rem;">
+      <div class="panel-header">
+        <span class="panel-icon">💰</span>
+        <h2>Monthly Budget</h2>
+      </div>
+      <div class="panel-body">
+        <div class="budget-row">
+          <input type="number" id="budgetInput" placeholder="Set monthly budget (₹)" min="0" />
+          <button class="btn btn-primary" onclick="saveBudget()" style="width:auto;">Set</button>
+        </div>
+        <div id="budgetDisplay"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: MAIN CONTENT -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-icon">📊</span>
+      <h2>Dashboard</h2>
+    </div>
+    <div class="panel-body">
+
+      <!-- Summary Cards -->
+      <div class="summary-grid">
+        <div class="stat-card">
+          <span class="stat-label">This Month</span>
+          <div class="stat-value" id="statMonthTotal">₹0</div>
+          <div class="stat-sub" id="statMealsCount">0 meals</div>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Today</span>
+          <div class="stat-value" id="statToday">₹0</div>
+          <div class="stat-sub" id="statTodayMeals">0 meals</div>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Daily Avg</span>
+          <div class="stat-value" id="statAvg">₹0</div>
+          <div class="stat-sub">this month</div>
+        </div>
+      </div>
+
+      <!-- Month Navigation -->
+      <div class="month-nav">
+        <button class="btn btn-ghost" onclick="changeMonth(-1)">← Prev</button>
+        <div class="current-month" id="currentMonthLabel">— <span>—</span></div>
+        <button class="btn btn-ghost" onclick="changeMonth(1)">Next →</button>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab('meals',this)">
+          Meals <span class="badge-count" id="mealsBadge">0</span>
+        </div>
+        <div class="tab" onclick="switchTab('history',this)">
+          Full History
+        </div>
+        <div class="tab" onclick="switchTab('analytics',this)">
+          Analytics
+        </div>
+      </div>
+
+      <!-- TAB: MEALS -->
+      <div class="tab-content active" id="tab-meals">
+        <div class="filter-bar">
+          <button class="filter-chip active" onclick="filterMeals('all',this)">All</button>
+          <button class="filter-chip" onclick="filterMeals('breakfast',this)">Breakfast</button>
+          <button class="filter-chip" onclick="filterMeals('lunch',this)">Lunch</button>
+          <button class="filter-chip" onclick="filterMeals('dinner',this)">Dinner</button>
+          <button class="filter-chip" onclick="filterMeals('snack',this)">Snack</button>
+        </div>
+        <div id="mealsTableContainer"></div>
+      </div>
+
+      <!-- TAB: HISTORY -->
+      <div class="tab-content" id="tab-history">
+        <div id="historyContainer"></div>
+      </div>
+
+      <!-- TAB: ANALYTICS -->
+      <div class="tab-content" id="tab-analytics">
+        <div id="analyticsContainer"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ---- STATE ----
+let viewMonth = new Date();
+viewMonth.setDate(1);
+let activeFilter = 'all';
+
+// ---- LOCAL STORAGE HELPERS ----
+function getMeals() {
+  try { return JSON.parse(localStorage.getItem('fv_meals') || '[]'); } catch { return []; }
+}
+function saveMeals(m) { localStorage.setItem('fv_meals', JSON.stringify(m)); }
+function getBudget() { return parseFloat(localStorage.getItem('fv_budget') || '0'); }
+function saveBudgetLS(v) { localStorage.setItem('fv_budget', v); }
+
+// ---- INIT ----
+window.onload = () => {
+  const today = new Date();
+  document.getElementById('mealDate').value = today.toISOString().split('T')[0];
+  document.getElementById('headerDate').textContent = today.toLocaleDateString('en-IN', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+  const saved = getBudget();
+  if (saved) document.getElementById('budgetInput').value = saved;
+  render();
+};
+
+// ---- ADD MEAL ----
+function addMeal() {
+  const name  = document.getElementById('mealName').value.trim();
+  const cat   = document.getElementById('mealCat').value;
+  const date  = document.getElementById('mealDate').value;
+  const price = parseFloat(document.getElementById('mealPrice').value);
+  const qty   = parseInt(document.getElementById('mealQty').value) || 1;
+  const note  = document.getElementById('mealNote').value.trim();
+
+  if (!name) { showToast('⚠️ Please enter a meal name'); return; }
+  if (!date) { showToast('⚠️ Please select a date'); return; }
+  if (isNaN(price) || price < 0) { showToast('⚠️ Please enter a valid price'); return; }
+
+  const meals = getMeals();
+  meals.push({ id: Date.now(), name, cat, date, price, qty, note });
+  saveMeals(meals);
+
+  // reset fields (keep date & cat)
+  document.getElementById('mealName').value  = '';
+  document.getElementById('mealPrice').value = '';
+  document.getElementById('mealQty').value   = '1';
+  document.getElementById('mealNote').value  = '';
+
+  showToast('✅ ' + name + ' added!');
+  render();
+}
+
+// ---- DELETE ----
+function deleteMeal(id) {
+  const meals = getMeals().filter(m => m.id != id);
+  saveMeals(meals);
+  render();
+  showToast('🗑️ Meal removed');
+}
+
+// ---- BUDGET ----
+function saveBudget() {
+  const v = parseFloat(document.getElementById('budgetInput').value);
+  if (!v || v <= 0) { showToast('⚠️ Enter a valid budget'); return; }
+  saveBudgetLS(v);
+  render();
+  showToast('💰 Budget saved: ₹' + v.toLocaleString('en-IN'));
+}
+
+// ---- MONTH NAV ----
+function changeMonth(dir) {
+  viewMonth.setMonth(viewMonth.getMonth() + dir);
+  render();
+}
+
+// ---- TABS ----
+function switchTab(tab, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('tab-' + tab).classList.add('active');
+}
+
+// ---- FILTER ----
+function filterMeals(f, el) {
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  activeFilter = f;
+  renderMealsTab();
+}
+
+// ---- RENDER ----
+function render() {
+  renderSummary();
+  renderMonthLabel();
+  renderMealsTab();
+  renderHistory();
+  renderAnalytics();
+  renderBudget();
+}
+
+function getMonthMeals() {
+  const y = viewMonth.getFullYear(), m = viewMonth.getMonth();
+  return getMeals().filter(meal => {
+    const d = new Date(meal.date);
+    return d.getFullYear() === y && d.getMonth() === m;
+  });
+}
+
+function renderSummary() {
+  const all = getMeals();
+  const today = new Date().toISOString().split('T')[0];
+  const thisMonth = (() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() }; })();
+
+  const monthMeals = all.filter(x => {
+    const d = new Date(x.date);
+    return d.getFullYear() === thisMonth.y && d.getMonth() === thisMonth.m;
+  });
+  const todayMeals = all.filter(x => x.date === today);
+
+  const monthTotal = monthMeals.reduce((s, x) => s + x.price * x.qty, 0);
+  const todayTotal = todayMeals.reduce((s, x) => s + x.price * x.qty, 0);
+
+  const daysWithData = [...new Set(monthMeals.map(x => x.date))].length;
+  const avg = daysWithData ? monthTotal / daysWithData : 0;
+
+  document.getElementById('statMonthTotal').textContent = '₹' + monthTotal.toLocaleString('en-IN', {maximumFractionDigits:0});
+  document.getElementById('statMealsCount').textContent = monthMeals.length + ' meals';
+  document.getElementById('statToday').textContent = '₹' + todayTotal.toLocaleString('en-IN', {maximumFractionDigits:0});
+  document.getElementById('statTodayMeals').textContent = todayMeals.length + ' meals';
+  document.getElementById('statAvg').textContent = '₹' + avg.toLocaleString('en-IN', {maximumFractionDigits:0});
+}
+
+function renderMonthLabel() {
+  const label = viewMonth.toLocaleString('en-IN', { month: 'long' });
+  const year  = viewMonth.getFullYear();
+  document.getElementById('currentMonthLabel').innerHTML = label + ' <span>' + year + '</span>';
+}
+
+function renderMealsTab() {
+  const meals = getMonthMeals().filter(m => activeFilter === 'all' || m.cat === activeFilter);
+  meals.sort((a,b) => new Date(b.date) - new Date(a.date));
+
+  const badge = getMonthMeals().length;
+  document.getElementById('mealsBadge').textContent = badge;
+
+  const container = document.getElementById('mealsTableContainer');
+  if (!meals.length) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">🍽️</div><p>No meals recorded for this period.</p></div>`;
+    return;
+  }
+
+  const total = meals.reduce((s,m) => s + m.price * m.qty, 0);
+
+  let rows = meals.map(m => `
+    <tr>
+      <td><span class="meal-name">${esc(m.name)}</span>${m.note ? `<br><small style="color:var(--white-muted);font-size:0.7rem">${esc(m.note)}</small>` : ''}</td>
+      <td><span class="meal-cat cat-${m.cat}">${cap(m.cat)}</span></td>
+      <td style="color:var(--white-muted);font-size:0.75rem;font-family:var(--font-mono)">${m.date}</td>
+      <td style="text-align:center;color:var(--white-muted)">${m.qty}</td>
+      <td class="meal-price">₹${(m.price * m.qty).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</td>
+      <td><button class="btn btn-danger" onclick="deleteMeal(${m.id})">✕</button></td>
+    </tr>
+  `).join('');
+
+  container.innerHTML = `
+    <table class="meal-table">
+      <thead>
+        <tr>
+          <th>Meal</th><th>Type</th><th>Date</th><th style="text-align:center">Qty</th><th style="text-align:right">Total</th><th></th>
+        </tr>
+      </thead>
+      <tbody>${rows}</tbody>
+    </table>
+    <div class="total-footer">
+      <span class="total-label">Filtered Total</span>
+      <span class="total-amount">₹${total.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2})}</span>
+    </div>
+  `;
+}
+
+function renderHistory() {
+  const all = getMeals();
+  if (!all.length) {
+    document.getElementById('historyContainer').innerHTML = `<div class="empty-state"><div class="empty-icon">📅</div><p>No history yet. Start adding meals!</p></div>`;
+    return;
+  }
+
+  // Group by year-month
+  const groups = {};
+  all.forEach(m => {
+    const d = new Date(m.date);
+    const key = d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(m);
+  });
+
+  const sortedKeys = Object.keys(groups).sort((a,b) => b.localeCompare(a));
+
+  let html = '';
+  sortedKeys.forEach(key => {
+    const items = groups[key].sort((a,b) => new Date(b.date) - new Date(a.date));
+    const total = items.reduce((s,m) => s + m.price * m.qty, 0);
+    const [yr, mo] = key.split('-');
+    const label = new Date(yr, mo-1, 1).toLocaleString('en-IN', { month:'long', year:'numeric' });
+
+    const rows = items.map(m => `
+      <div class="history-row">
+        <span class="history-date">${m.date}</span>
+        <span class="meal-name" style="font-size:0.82rem">${esc(m.name)}</span>
+        <span class="meal-cat cat-${m.cat}">${cap(m.cat)}</span>
+        <span style="font-family:var(--font-mono);font-size:0.8rem;color:var(--red-bright)">₹${(m.price*m.qty).toLocaleString('en-IN',{maximumFractionDigits:0})}</span>
+        <button class="btn btn-danger" onclick="deleteMeal(${m.id})">✕</button>
+      </div>
+    `).join('');
+
+    html += `
+      <div class="history-month">
+        <div class="history-month-header">
+          <span class="history-month-title">${label}</span>
+          <span class="history-month-total">₹${total.toLocaleString('en-IN',{maximumFractionDigits:0})} · ${items.length} meals</span>
+        </div>
+        <div class="history-items">${rows}</div>
+      </div>
+    `;
+  });
+
+  document.getElementById('historyContainer').innerHTML = html;
+}
+
+function renderAnalytics() {
+  const meals = getMonthMeals();
+  const container = document.getElementById('analyticsContainer');
+
+  if (!meals.length) {
+    container.innerHTML = `<div class="empty-state"><div class="empty-icon">📈</div><p>No data to analyze for this month.</p></div>`;
+    return;
+  }
+
+  // By category
+  const cats = { breakfast:0, lunch:0, dinner:0, snack:0 };
+  const catCount = { breakfast:0, lunch:0, dinner:0, snack:0 };
+  meals.forEach(m => {
+    cats[m.cat] = (cats[m.cat]||0) + m.price * m.qty;
+    catCount[m.cat] = (catCount[m.cat]||0) + 1;
+  });
+
+  const total = meals.reduce((s,m) => s + m.price * m.qty, 0);
+
+  const catColors = { breakfast:'#e8a090', lunch:'#f0a080', dinner:'#d07060', snack:'#aaaaaa' };
+
+  let catBars = Object.entries(cats).map(([cat, val]) => {
+    const pct = total ? (val/total*100).toFixed(1) : 0;
+    const barW = total ? (val/total*100) : 0;
+    return `
+      <div style="margin-bottom:1rem">
+        <div style="display:flex;justify-content:space-between;font-size:0.78rem;margin-bottom:0.35rem">
+          <span style="color:${catColors[cat]};font-weight:500">${cap(cat)}</span>
+          <span style="font-family:var(--font-mono);color:var(--white-muted)">₹${val.toLocaleString('en-IN',{maximumFractionDigits:0})} (${pct}%) · ${catCount[cat]} meals</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" style="width:${barW}%;background:${catColors[cat]}"></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // Top 5 most expensive meals
+  const top5 = [...meals].sort((a,b) => (b.price*b.qty) - (a.price*a.qty)).slice(0,5);
+  const top5html = top5.map((m,i) => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:0.5rem 0;border-bottom:1px solid var(--black-4)">
+      <span style="display:flex;align-items:center;gap:0.6rem">
+        <span style="font-family:var(--font-mono);font-size:0.7rem;color:var(--red);width:16px">#${i+1}</span>
+        <span style="font-size:0.85rem">${esc(m.name)}</span>
+      </span>
+      <span style="font-family:var(--font-mono);font-size:0.85rem;color:var(--red-bright)">₹${(m.price*m.qty).toLocaleString('en-IN',{maximumFractionDigits:0})}</span>
+    </div>
+  `).join('');
+
+  // Daily spending by week
+  const days = {};
+  meals.forEach(m => { days[m.date] = (days[m.date]||0) + m.price * m.qty; });
+  const maxDay = Math.max(...Object.values(days), 1);
+
+  const sparkBars = Object.entries(days).sort((a,b) => a[0].localeCompare(b[0])).map(([d, v]) => {
+    const h = Math.round((v/maxDay)*48);
+    return `<div title="${d}: ₹${v.toLocaleString('en-IN',{maximumFractionDigits:0})}" style="width:10px;height:${h}px;background:var(--red);border-radius:2px 2px 0 0;min-height:3px;flex-shrink:0" class="spark-bar"></div>`;
+  }).join('');
+
+  container.innerHTML = `
+    <div style="margin-bottom:1.6rem">
+      <div style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--white-muted);margin-bottom:1rem">Spending by Category</div>
+      ${catBars}
+    </div>
+    <div class="section-divider"></div>
+    <div style="margin:1.4rem 0">
+      <div style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--white-muted);margin-bottom:1rem">Daily Spending This Month</div>
+      <div style="display:flex;align-items:flex-end;gap:4px;height:52px;padding:0 4px">${sparkBars || '<span style="color:var(--white-muted);font-size:0.8rem">No data</span>'}</div>
+    </div>
+    <div class="section-divider"></div>
+    <div style="margin-top:1.4rem">
+      <div style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--white-muted);margin-bottom:0.8rem">Top 5 Most Expensive Meals</div>
+      ${top5html}
+    </div>
+  `;
+}
+
+function renderBudget() {
+  const budget = getBudget();
+  const display = document.getElementById('budgetDisplay');
+
+  if (!budget) {
+    display.innerHTML = `<p style="font-size:0.8rem;color:var(--white-muted)">No budget set for this month.</p>`;
+    return;
+  }
+
+  const thisMonth = (() => { const d = new Date(); return { y: d.getFullYear(), m: d.getMonth() }; })();
+  const spent = getMeals().filter(x => {
+    const d = new Date(x.date);
+    return d.getFullYear() === thisMonth.y && d.getMonth() === thisMonth.m;
+  }).reduce((s,m) => s + m.price * m.qty, 0);
+
+  const pct = Math.min((spent/budget)*100, 100);
+  const remaining = budget - spent;
+  const over = spent > budget;
+
+  display.innerHTML = `
+    <div class="budget-label">
+      <span>Spent: <strong>₹${spent.toLocaleString('en-IN',{maximumFractionDigits:0})}</strong></span>
+      <span>Budget: <strong>₹${budget.toLocaleString('en-IN',{maximumFractionDigits:0})}</strong></span>
+    </div>
+    <div class="progress-bar" style="margin-bottom:0.6rem">
+      <div class="progress-fill ${over?'over':''}" style="width:${pct}%"></div>
+    </div>
+    <div style="font-size:0.75rem;text-align:right;color:${over?'var(--red-bright)':'var(--white-muted)'}">
+      ${over ? '⚠️ Over budget by ₹' + Math.abs(remaining).toLocaleString('en-IN',{maximumFractionDigits:0}) : '✓ ₹' + remaining.toLocaleString('en-IN',{maximumFractionDigits:0}) + ' remaining'}
+    </div>
+  `;
+}
+
+// ---- HELPERS ----
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+</script>
+</body>
+</html>
